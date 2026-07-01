@@ -1,0 +1,37 @@
+{
+    "manifest_version": 3,
+    "name": "Mimicker",
+    "description": "Record and replays user operations in low code style.",
+    "version": "1.1.0",
+    "icons": {
+        "144": "icons/main-icon-144.png"
+    },
+    "background": {
+        "service_worker": "background/service-worker.js"
+    },
+    "content_scripts": [
+        {
+            "matches": [
+                "<all_urls>"
+            ],
+            "match_origin_as_fallback": true,
+            "match_about_blank": true,
+            "all_frames": true,
+            "run_at": "document_start",
+            "js": ["contentscripts/user-action-monitor.js"]
+        }
+    ],
+    "permissions": [
+        "scripting", 
+        "activeTab",
+        "contextMenus",
+        "alarms",
+        "clipboardWrite",
+        "storage",
+        "webNavigation",
+        "tabs"
+    ],
+    "action": {
+        "default_title": "Mimicker"
+    }
+}

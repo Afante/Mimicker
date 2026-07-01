@@ -1,0 +1,16 @@
+{
+  "name": "mimicker-tests",
+  "version": "1.1.0",
+  "description": "",
+  "license": "Private",
+  "author": "",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "@puppeteer/browsers": "^2.11.0",
+    "selenium-webdriver": "^4.39.0"
+  }
+}

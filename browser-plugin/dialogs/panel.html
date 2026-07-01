@@ -1,0 +1,119 @@
+<html>
+    <head>
+        <meta charset="utf8">
+        <link rel="stylesheet" type="text/css" href="../styles/common.css">
+        <title>Mimicker (Record and replay user operations.)</title>
+    </head>
+    <body class="panel-body">
+        <div class="panel-toolbar">
+            <button class="icon-button gear-button" title="Settings"></button>
+            <button class="icon-button copy-button" title="Copy"></button>
+            <button class="icon-button download-button" title="Download"></button>
+            <button class="icon-button purge-button" title="Clear All"></button>
+        </div>
+        <template id="command-row-template">
+            <div class="command-row">
+                <div class="numbering">
+                    <input class="number-check" type="checkbox" id="">
+                    <label for="" class="number-text"></label>
+                </div>
+                <pre class="command-text"></pre>
+                <div class="command-button-panel">
+                    <button class="right-click-command right-click-button icon-button"></button>
+                    <button class="delete-command cross-button icon-button"></button>
+                </div>
+            </div>
+        </template>
+        <div class="command-list"></div>
+        <div class="panel-dialog">
+            <div class="confirm-frame dialog-frame">
+                <div class="dialog-message"></div>
+                <div class="dialog-button-line">
+                    <button class="yes-button" translation="Yes"></button>
+                    <button class="no-button" translation="No"></button>
+                </div>
+            </div>
+            <div class="settings-frame dialog-frame">
+                <button class="close-settings cross-button icon-button"></button>
+                <button class="save-settings" translation="Save"></button>
+                <div class="setting-list">
+                    <div translation="Status"></div>
+                    <div>
+                        <input type="radio" name="extension-status" id="radio-status-enabled">
+                        <label for="radio-status-enabled" translation="Enabled"></label>
+                        &nbsp;&nbsp;&nbsp;&nbsp;
+                        <input type="radio" name="extension-status" id="radio-status-disabled">
+                        <label for="radio-status-disabled" translation="Disabled"></label>
+                    </div>
+                    <div translation="Enabled URL Patterns"></div>
+                    <div>
+                        <textarea id="enabled-url-patterns" style="width: 100%;height: 5em;resize: vertical;"></textarea>
+                        <br>
+                        <span translation="Javascript Regex line by line.  E.g., ^http://example\.com(/.*)?"></span>
+                        <br><br>
+                        <span translation="-- OR --"></span>
+                        <br><br>
+                        <textarea id="enabled-url-prefixes" style="width: 100%;height: 5em;resize: vertical;"></textarea>
+                        <br>
+                        <span translation="URL prefixes line by line.  E.g., http://example.com/"></span>
+                    </div>
+                    <div translation="Preferred Tag Identification Method"></div>
+                    <div>
+                        <input type="checkbox" id="prefer-text-method">
+                        <label for="prefer-text-method" translation="Prefer identifying tags by text over CSS selector and XPATH."></label>
+                    </div>
+                </div>
+            </div>
+            <div class="modify-method-frame dialog-frame">
+                <h3 translation="Modify Tag Identification Methods"></h3>
+                <dl class="method-edit-grid">
+                    <dt>
+                        <div class="flex-row-justified">
+                            <input type="radio" name="method-edit-select" value="XPATH" id="method-edit-select-XPATH">
+                            <label for="method-edit-select-XPATH" translation="XPath"></label>
+                        </div>
+                    </dt>
+                    <dd><textarea class="method-XPATH-input"></textarea></dd>
+                    <dt>
+                        <div class="flex-row-justified">
+                            <input type="radio" name="method-edit-select" value="CSS" id="method-edit-select-CSS">
+                            <label for="method-edit-select-CSS" translation="CSS"></label>
+                        </div>
+                    </dt>
+                    <dd><textarea class="method-CSS-input"></textarea></dd>
+                    <dt>
+                        <div class="flex-row-justified">
+                            <input type="radio" name="method-edit-select" value="Text" id="method-edit-select-Text">
+                            <label for="method-edit-select-Text" translation="Text"></label>
+                        </div>
+                    </dt>
+                    <dd><textarea class="method-Text-input"></textarea></dd>
+                </dl>
+                <div class="flex-row-justified">
+                    <button class="cancel-modified-method" translation="Cancel"></button>
+                    <button class="ml-auto save-modified-method" translation="Save"></button>
+                </div>
+            </div>
+            <div class="assert-attr-frame dialog-frame">
+                <button class="close-settings cross-button icon-button"></button>
+                <h3 translation="Assert Attribute Value"></h3>
+                <input type="hidden" id="eventUnitCache">
+                <div class="attribute-select-grid">
+                </div>
+            </div>
+        </div>
+        <div class="notification-panel">
+            <button class="close-notification-panel icon-button cross-button"></button>
+        </div>
+        <div class="command-menu">
+            <div class="command-menuitem prefer-CSS" translation="By CSS selector"></div>
+            <div class="command-menuitem prefer-XPATH" translation="By XPath"></div>
+            <div class="command-menuitem prefer-Text" translation="By Text"></div>
+            <div class="command-menuitem ignore-page-transition" translation="Ignore Page Transition"></div>
+            <div class="command-menuitem modify-method" translation="Modify Methods"></div>
+            <div class="command-menuitem select-before" translation="Select Before"></div>
+            <div class="command-menuitem select-after" translation="Select After"></div>
+        </div>
+        <script type="module" src="panel.js"></script>
+    </body>
+</html>
