@@ -6,6 +6,12 @@
 
     const PATH_SEARCH_TRY_LIMIT = 2000;
 
+    const TAG_WITH_INDEX_PENALTY = 50;
+
+    const TEXT_LEN_LIMIT = 50;
+
+    const CONDITION_LEN_LIMIT = 50;
+
     let mimickerEnabled = false;
     let includeInternalAttributes = false;
 
@@ -61,8 +67,11 @@
         return str.replace(/[/\\:]/g, s => '\\x' + s.charCodeAt(0).toString(16).padStart(2, '0'));
     };
 
-    const xpathExactlyHits = (xpath, node) => {
-        const result = node.getRootNode().evaluate(xpath, node.getRootNode());
+    const xpathExactlyHits = (xpath, node, contextNode) => {
+        if (!contextNode) {
+            contextNode = node.getRootNode();
+        }
+        const result = contextNode.evaluate(xpath, contextNode);
         let hitNode;
         let count = 0;
         let found = false;
@@ -114,27 +123,61 @@
         return null;
     };
 
+    const listCandidateXPathAnchors = (forNode, atNode, candidateList, atLevel = 1) => {
+        if (!atNode.children)
+            return;
+        if (atLevel > 2)
+            return;
+        const prefixes = [];
+        for (let i = 0;i < atLevel;++ i) {
+            prefixes.push('..');
+        }
+        for (let cn of atNode.children) {
+            if (cn == forNode)
+                continue;
+
+            const attributeConds = [];
+            if (cn.textContent) {
+                if (cn.textContent.length <= TEXT_LEN_LIMIT)
+                    attributeConds.push(`[text() = ${xpathString(cn.textContent)}]`);
+                else
+                    attributeConds.push(`[starts-with(text(), ${xpathString(cn.textContent.substring(0, TEXT_LEN_LIMIT))})]`);
+            }
+            for (let attr of (cn.attributes ?? []))
+                if (attr.value && (includeInternalAttributes || attr.name.at(-1) != '_'))
+                    attributeConds.push(`[@${attr.name} = ${xpathString(attr.value)}]`);
+            for (let ac of attributeConds) {
+                if (xpathExactlyHits(`//${cn.tagName}${ac}`, cn, atNode.ownerDocument)) {
+                    const subpath = [`${cn.tagName}${ac}`, ...prefixes].join('/');
+                    if (!(subpath in candidateList))
+                        candidateList.push(subpath);
+                }
+            }
+            listCandidateXPathAnchors(forNode, cn, candidateList, atLevel + 1);
+        }
+    };
+
     const findUniqueXPathOf = node => {
         if (node instanceof Document)
             return '/';
 
         const fullPath = [];
-        for (let n = node;n;n = n.parentElement) {
+        let backLevel = 0;
+        for (let n = node;n;n = n.parentElement, ++ backLevel) {
             const conditions = [];
             if (n != node)
                 conditions.push('');
 
             const attributeConds = [];
             if (n.textContent) {
-                if (n.textContent.length <= 50)
+                if (n.textContent.length <= TEXT_LEN_LIMIT)
                     attributeConds.push(`[text() = ${xpathString(n.textContent)}]`);
                 else
-                    attributeConds.push(`[starts-with(text(), ${xpathString(n.textContent.substring(0, 50))})]`);
+                    attributeConds.push(`[starts-with(text(), ${xpathString(n.textContent.substring(0, TEXT_LEN_LIMIT))})]`);
             }
             for (let attr of (n.attributes ?? []))
                 if (attr.value && (includeInternalAttributes || attr.name.at(-1) != '_'))
                     attributeConds.push(`[@${attr.name} = ${xpathString(attr.value)}]`);
-            attributeConds.sort((a, b) => a.length - b.length);
             let useTagName = n.tagName;
             if (n instanceof Text)
                 useTagName = 'text()';
@@ -142,8 +185,12 @@
                 useTagName = `*[local-name() = ${xpathString(n.tagName)}]`;
             conditions.push(useTagName);
             for (let cond of attributeConds)
-                if (cond.length < 50)
+                if (cond.length < CONDITION_LEN_LIMIT)
                     conditions.push(useTagName + cond);
+
+            if (backLevel == 1) {
+                listCandidateXPathAnchors(node, n, conditions);
+            }
 
             if (n.parentElement) {
                 const result = n.getRootNode().evaluate(
@@ -164,6 +211,15 @@
                     else
                         conditions.push(`${useTagName}[${foundAtIndex}]`);
             }
+            // conditions.sort((a, b) => {
+            //     let alen = a.length;
+            //     let blen = b.length;
+            //     if (a.match(/^[a-zA-Z0-9_-]+\[[0-9]+\]/))
+            //         alen += TAG_WITH_INDEX_PENALTY;
+            //     if (b.match(/^[a-zA-Z0-9_-]+\[[0-9]+\]/))
+            //         blen += TAG_WITH_INDEX_PENALTY;
+            //     return alen - blen;
+            // });
             fullPath.push({
                 conditions: conditions
             });
@@ -230,7 +286,6 @@
 
             for (let ci = 0;ci < n.classList.length;++ci)
                 attributeConds.push(`.${n.classList[ci]}`);
-            attributeConds.sort((a, b) => a.length - b.length);
 
             conditions.push(n.tagName, ...attributeConds);
             for (let cond of attributeConds)
@@ -473,6 +528,18 @@
         return '/' + pathParts.reverse().join('/');
     };
 
+    const cssChaos = (cs) => {
+        return [...cs.matchAll(/:nth-child\([^)]+\)/g)].length * TAG_WITH_INDEX_PENALTY;
+    };
+
+    const textChaos = (x) => {
+        return 0;
+    };
+
+    const xpathChaos = (xpath) => {
+        return [...xpath.matchAll(/([a-zA-Z0-9_-]+|\*)\[\s*[0-9]+\s*\]/g)].length * TAG_WITH_INDEX_PENALTY;
+    };
+
     const getTagPathInfo = node => {
         if (!node)
             return undefined;
@@ -482,13 +549,20 @@
             'CSS': findUniqueCSSSelectorOf,
             'Text': findUniqueTextOf
         };
+        const chaoses = {
+            'XPATH': xpathChaos,
+            'CSS': cssChaos,
+            'Text': textChaos
+        };
         const tagPaths = {};
         let preferMethod = null;
         for (let method in finders) {
             const path = finders[method](node);
+            const chaosThis = chaoses[method];
+            const chaosPreferred = chaoses[preferMethod || method];
             if (path) {
                 tagPaths[method] = path;
-                if (preferMethod === null || path.length < tagPaths[preferMethod].length)
+                if (preferMethod === null || path.length + chaosThis(path) < tagPaths[preferMethod].length + chaosPreferred(tagPaths[preferMethod]))
                     preferMethod = method;
             }
         }

@@ -1,8 +1,10 @@
 import { install, detectBrowserPlatform, Browser, computeExecutablePath } from '@puppeteer/browsers';
 import * as https from 'https';
+import * as http from 'http';
+import * as fs from 'fs';
 import { Builder, until, By } from 'selenium-webdriver';
 import chrome from 'selenium-webdriver/chrome.js';
-import { dirname, join, normalize, resolve as resolvePath } from 'path';
+import { dirname, join, normalize, resolve as resolvePath, extname } from 'path';
 import { fileURLToPath } from 'url';
 import os from 'os';
 import assert from 'assert';
@@ -106,12 +108,40 @@ const urlFromFullPath = (path) => {
     return 'file://' + resolvePath(path).replace(/\\/g, '/');
 };
 
+const output_log = (depth, msg) => {
+    const e = new Error();
+    const stacks = e.stack.split(/\n/);
+    const parts = stacks[depth].split('/');
+    console.log(`[${parts[parts.length - 1]}] ${msg}`);
+};
+
 class Helper {
     #suppressLog;
     constructor(driver) {
         /** @type {WebDriver} */
         this.driver = driver;
         this.#suppressLog = false;
+        this.server = null;
+    }
+
+    #prepareServer() {
+        if (this.server == null) {
+            this.server = new LocalHttpServer();
+            output_log(2, "Started local HTTP server.");
+        }
+    }
+
+    serverHome() {
+        this.#prepareServer();
+        return `http://${this.server.host}:${this.server.port}`;
+    }
+
+    close() {
+        if (this.server) {
+            this.server.close();
+            this.server = null;
+            output_log(2, "Closed local HTTP server.");
+        }
     }
 
     setSuppressLog(suppress) {
@@ -140,7 +170,7 @@ class Helper {
         const elem = await waitElement(this.driver, by);
         return await elem.getProperty(propName).then(v => {
             if (!this.#suppressLog)
-                console.log(`Got property ${propName}'s value: ${v}`);
+                output_log(5, `Got property ${propName}'s value: ${v}`);
             return waitResolve(v);
         }).catch(e => Promise.reject(e));
     }
@@ -148,7 +178,7 @@ class Helper {
     async titleIs(text) {
         return await this.driver.wait(until.titleIs(text), 1000).then(() => {
             if (!this.#suppressLog)
-                console.log(`Confirmed page title is: ${text}`);
+                output_log(5, `Confirmed page title is: ${text}`);
             return waitResolve();
         }).catch(e => Promise.reject(e));
     }
@@ -156,7 +186,7 @@ class Helper {
     async click(by) {
         return await waitElement(this.driver, by).then(elem => elem.click()).then(() => {
             if (!this.#suppressLog)
-                console.log(`Clicked: ${by}`);
+                output_log(5, `Clicked: ${by}`);
             return waitResolve();
         }).catch(e => Promise.reject(e));
     }
@@ -164,7 +194,7 @@ class Helper {
     async sendKeysTo(by, texts) {
         return await waitElement(this.driver, by).then(elem => elem.sendKeys(texts)).then(() => {
             if (!this.#suppressLog)
-                console.log(`Sent ${texts} to ${by}.`);
+                output_log(5, `Sent ${texts} to ${by}.`);
             return waitResolve();
         }).catch(e => Promise.reject(e));
     }
@@ -217,8 +247,8 @@ const ordinaryInitialSetup = async (driver) => {
     await driver.get(Settings.extensionURL);
     await H.click(By.css('.gear-button'));
     await H.click(By.css('#radio-status-enabled'));
-    await H.sendKeysTo(By.css('#enabled-url-prefixes'), "file:///");
-    await H.sendKeysTo(By.css('#enabled-url-patterns'), "file:/+");
+    await H.sendKeysTo(By.css('#enabled-url-prefixes'), "file:///\nhttp://");
+    await H.sendKeysTo(By.css('#enabled-url-patterns'), "file:/+\nabout:blank");
     await H.click(By.css('.settings-frame .save-settings'));
 };
 
@@ -232,9 +262,67 @@ const invokeTests = async (testFunc) => {
     } catch (error) {
         console.error('Test failed:', error);
     } finally {
+        H.close();
         await driver.quit();
     }
 };
+
+class LocalHttpServer {
+    constructor() {
+        this.server = http.createServer((req, res) => {
+            let req_url = req.url;
+            if (req_url == '/')
+                req_url = '/index.html';
+            let filePath = __dirname + req_url;
+            
+            const extName = String(extname(filePath)).toLowerCase();
+            const mimeTypes = {
+                '.html': 'text/html',
+                '.js': 'text/javascript',
+                '.css': 'text/css',
+                '.json': 'application/json',
+                '.png': 'image/png',
+                '.jpg': 'image/jpg',
+                '.gif': 'image/gif',
+                '.svg': 'image/svg+xml',
+            };
+
+            const contentType = mimeTypes[extName] || 'application/octet-stream';
+
+            fs.readFile(filePath, (error, content) => {
+                if (error) {
+                    if (error.code === 'ENOENT') {
+                        res.writeHead(404);
+                        res.end('404 Not Found');
+                    } else {
+                        res.writeHead(500);
+                        res.end('500 Server Error');
+                    }
+                } else {
+                    res.writeHead(200, { 'Content-Type': contentType });
+                    res.end(content, 'utf-8');
+                }
+            });
+        });
+        this.host = '127.127.127.127';
+        this.port = 2000;
+        this.server.on('error', (e) => {
+            if (e.code === 'EADDRINUSE') {
+                this.port += 1;
+                console.error('Address in use, try another after 250 ms...');
+                setTimeout(() => {
+                    this.server.close();
+                    this.server.listen(this.port, this.host);
+                }, 250);
+            }
+        });
+        this.server.listen(this.port);
+    }
+
+    close() {
+        this.server.close()
+    }
+}
 
 const commandMenuitemCode = {
     C: ".command-menuitem.prefer-CSS",
@@ -256,5 +344,6 @@ export {
     urlFromFullPath,
     waitingScope,
     commandMenuitemCode,
-    __dirname as __testroot
+    __dirname as __testroot,
+    LocalHttpServer
 };

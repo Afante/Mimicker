@@ -1,12 +1,13 @@
-import { invokeTests, Helper, urlFromFullPath, waitingScope, __testroot, commandMenuitemCode } from "../../common.mjs";
+import { invokeTests, Helper, urlFromFullPath, waitingScope, __testroot, commandMenuitemCode, LocalHttpServer } from "../../common.mjs";
 import { By } from 'selenium-webdriver';
 import assert from 'assert';
 import path from 'path';
 
 await invokeTests(/** @param {Helper} H */ async H => {
     const [extensionWindow, contentWindow] = await H.driver.getAllWindowHandles();
-    await H.get(urlFromFullPath(path.join(__testroot, 'functions', 'click', 'clickables.html')));
-
+    // await H.get(urlFromFullPath(path.join(__testroot, 'functions', 'click', 'clickables.html')));
+    await H.get(`${H.serverHome()}/functions/click/clickables.html`);
+    
     // 1
     await H.click(By.xpath('//*[@id = "by-methods-p"]/p[1]'));
     // 2
@@ -48,6 +49,11 @@ await invokeTests(/** @param {Helper} H */ async H => {
     // 14, 15
     await H.switchTo().window(contentWindow);
     await H.click(By.css('article span:nth-child(1)'));
+
+    // 16
+    await H.click(By.css('table table table tr:first-child td:first-child'));
+    // 17
+    await H.click(By.css('table table table tr:nth-child(3) td:first-child'));
 
     await H.switchTo().window(extensionWindow);
 
@@ -127,7 +133,8 @@ await invokeTests(/** @param {Helper} H */ async H => {
         {   text: `Switch to the frame at </CSS:IFRAME\\x3anth-child(3)>.`, 
             hasMenu: false, 
             hasCross: false, 
-            menuItems: ""},
+            menuItems: ""
+        },
         // 9
         {   hasMenu: true, 
             hasCross: true, 
@@ -143,7 +150,8 @@ await invokeTests(/** @param {Helper} H */ async H => {
         {   text: `Switch to the frame at </frame2>.`, 
             hasMenu: false, 
             hasCross: false, 
-            menuItems: ""},
+            menuItems: ""
+        },
         // 11
         {   hasMenu: true, 
             hasCross: true, 
@@ -159,7 +167,8 @@ await invokeTests(/** @param {Helper} H */ async H => {
         {   text: `Switch to the frame at </CSS:[id = "shadow-root1"]/shadow:/CSS:IFRAME>.`, 
             hasMenu: false, 
             hasCross: false, 
-            menuItems: ""},
+            menuItems: ""
+        },
         // 13
         {   hasMenu: true, 
             hasCross: true, 
@@ -175,7 +184,8 @@ await invokeTests(/** @param {Helper} H */ async H => {
         {   text: `Switch to the frame at </>.`, 
             hasMenu: false, 
             hasCross: false, 
-            menuItems: ""},
+            menuItems: ""
+        },
         // 15
         {   hasMenu: true, 
             hasCross: true, 
@@ -184,6 +194,26 @@ await invokeTests(/** @param {Helper} H */ async H => {
             codeToText: {
                 C: "Click on <CSS:ARTICLE:nth-child(7) SPAN:nth-child(1)>.",
                 X: "Click on <XPATH://ARTICLE[1]/SPAN[1]>.",
+            }
+        },
+        // 16
+        {   hasMenu: true, 
+            hasCross: true, 
+            menuItems: "CXM",
+            defCode: 'X', 
+            codeToText: {
+                C: "Click on <CSS:TR:nth-child(1) TD TABLE TBODY TR:nth-child(1) TD:nth-child(1)>.",
+                X: "Click on <XPATH://TD[text() = '2026-01-01']/../TD[text() = ' ● ']>.",
+            }
+        },
+        // 17
+        {   hasMenu: true, 
+            hasCross: true, 
+            menuItems: "CXM",
+            defCode: 'X', 
+            codeToText: {
+                C: "Click on <CSS:TABLE:nth-child(1) TBODY TR:nth-child(3) TD:nth-child(1)>.",
+                X: "Click on <XPATH://TD[text() = 'td-c']/../TD[text() = ' ● ']>.",
             }
         },
     ];

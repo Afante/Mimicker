@@ -370,7 +370,12 @@ document.querySelector('.panel-toolbar .gear-button').addEventListener('click', 
     chrome.storage.local.get({
         extensionEnabled: false, 
         preferTextMethod: true,
-        activeOnUrlPatterns: [],
+        activeOnUrlPatterns: [
+            'file:///.*',
+            'http://.*',
+            'https://.*',
+            'about:blank'
+        ],
         activeOnUrlPrefixes: []
     }).then(res => {
         document.querySelector('#radio-status-enabled').checked = res.extensionEnabled;

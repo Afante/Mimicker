@@ -1,24 +1,36 @@
 const escapeList = ['<', '>'];
 
 const languageForms = {
-    toTab: "Switch to tab named <%(name)>.",
-    toFrontTab: "Switch to the front tab.",
-    toFrame: "Switch to the frame at <%(path)>.",
-    prepareForPageLoad: "Prepare for page load.",
-    confirmPageLoad: "Confirm page load.",
+    // Assertions
+    assertAttrValue: "Assert attribute <%(attrName)> of <%(path)> has value <%(attrValue)>.",
+    assertImageAvail: "Assert image <%(path)> is available.",
+    assertImageData: "Assert image <%(path)> has data <%(dataURL)>.",
+    assertImageUnavail: "Assert image <%(path)> is unavailable.",
+    assertPageTitle: "Assert page title is <%(title)>.",
+    assertTagHasText: "Assert <%(path)> has <%(text)>.",
+    assertTextDisplay: "Assert text <%(text)> is displayed.",
+
+    // Inputs
+    check: "Check <%(path)>.",
+    uncheck: "Uncheck <%(path)>.",
     click: "Click on <%(path)>.",
     input: "Input <%(value)> into <%(path)>.",
-    setInnerHTML: "Set content of <%(path)> as <%(htmlValue)>.",
-    assertPageTitle: "Assert page title is <%(title)>.",
-    assertTextDisplay: "Assert text <%(text)> is displayed.",
-    assertTagHasText: "Assert <%(path)> has <%(text)>.",
-    assertImageAvail: "Assert image <%(path)> is available.",
-    assertImageUnavail: "Assert image <%(path)> is unavailable.",
-    assertImageData: "Assert image <%(path)> has data <%(dataURL)>.",
-    assertAttrValue: "Assert attribute <%(attrName)> of <%(path)> has value <%(attrValue)>.",
-    resize: "Resize <%(path)> by (<%(dWidth)>, <%(dHeight)>).",
-    clearSelection: "Clear selection.",
+    choose: "Choose option <%(value)> of <%(path)>",
+
+    // Selections
     addSelection: "Add selection from <%(startPath)> at <%(startOffset)> to <%(endPath)> at <%(endOffset)>.",
+    clearSelection: "Clear selection.",
+
+    // Page states
+    confirmPageLoad: "Confirm page load.",
+    prepareForPageLoad: "Prepare for page load.",
+    resize: "Resize <%(path)> by (<%(dWidth)>, <%(dHeight)>).",
+    setProperty: "Set property <%(propName)> of <%(path)> as <%(htmlValue)>.",
+
+    // Frame switching
+    toFrame: "Switch to the frame at <%(path)>.",
+    toFrontTab: "Switch to the front tab.",
+    toTab: "Switch to tab named <%(name)>.",
 };
 
 const localeMessages = {

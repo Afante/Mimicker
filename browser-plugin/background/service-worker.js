@@ -1,22 +1,3 @@
-// const frameIdToContentScriptLoaded = {};
-
-// chrome.webNavigation.onCommitted.addListener((details) => {
-//     if (details.frameId in frameIdToContentScriptLoaded) {
-//         return;
-//     }
-//     if (details.url.match(/^([^:/]+-)?extension:/)) {
-//         return;
-//     }
-//     chrome.scripting.executeScript({
-//         target: {
-//             tabId: details.tabId,
-//             frameIds: [details.frameId]
-//         },
-//         files: ["contentscripts/user-action-monitor.js"],
-//         matchAboutBlank: true
-//     });
-// });
-
 let panelWindow = null;
 
 const invokePanelWindow = (opts) => {
@@ -235,7 +216,26 @@ const updateCommandsCompilation = () => {
                 const [method, path] = selectPath(unit.pathInfo, unit.preferMethod);
                 if (method) {
                     const euIndexes = beginAddCommandUnit();
-                    commandUnits.push(new CommandUnit(`click`, {path: `${method}:${path}`}, euIndexes, {pathInfo: unit.pathInfo}));
+                    let action = 'click';
+                    const args = {path: `${method}:${path}`};
+                    if (unit.tagData.tagName == 'INPUT' && ['checkbox', 'radio'].includes(unit.tagData.type)) {
+                        if (unit.checked)
+                            action = 'check';
+                        else
+                            action = 'uncheck';
+                    }
+                    else if (unit.tagData.tagName == 'SELECT') {
+                        action = 'choose';
+                        args.value = unit.value;
+                        if (commandUnits.length > 0
+                            && commandUnits[commandUnits.length - 1] instanceof CommandUnit
+                            && commandUnits[commandUnits.length - 1].action == 'choose'
+                            && commandUnits[commandUnits.length - 1].path == args.path
+                        ) {
+                            commandUnits.pop();
+                        }
+                    }
+                    commandUnits.push(new CommandUnit(action, args, euIndexes, {pathInfo: unit.pathInfo}));
                     endAddCommandUnit(euIndexes);
                 }
                 break;
@@ -269,8 +269,8 @@ const updateCommandsCompilation = () => {
                         euIndexes.push(euIndex);
                         if (unit.htmlValue !== undefined) {
                             commandUnits.push(new CommandUnit(
-                                `setInnerHTML`,
-                                {htmlValue: unit.htmlValue, path: `${method}:${path}`}, 
+                                `setProperty`,
+                                {propName: 'innerHTML', htmlValue: unit.htmlValue, path: `${method}:${path}`}, 
                                 euIndexes,
                                 {pathInfo: unit.pathInfo}
                             ));

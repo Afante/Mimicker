@@ -37,12 +37,55 @@
             Text piece three.
         </article>
         <article><span></span></article>
+        <table border="1" style="border-collapse: collapse">
+            <tr>
+                <td>&nbsp;●&nbsp;</td>
+                <td>2026</td>
+                <td>td</td>
+            </tr>
+            <tr>
+                <td>&nbsp;●&nbsp;</td>
+                <td>2026</td>
+                <td>td</td>
+            </tr>
+            <tr>
+                <td>
+                    <table border="1" style="border-collapse: collapse">
+                        <tr>
+                            <td>
+                                <table border="1" style="border-collapse: collapse">
+                                    <tbody>
+                                        <tr>
+                                            <td>&nbsp;●&nbsp;</td>
+                                            <td>2026-01-01</td>
+                                            <td>td-A</td>
+                                        </tr>
+                                        <tr>
+                                            <td>&nbsp;●&nbsp;</td>
+                                            <td>2026-01-02</td>
+                                            <td>td-A</td>
+                                        </tr>
+                                        <tr>
+                                            <td>&nbsp;●&nbsp;</td>
+                                            <td>2026-01-02</td>
+                                            <td>td-c</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
         <script>
             {
                 const frameDocument = document.querySelector('iframe').contentDocument;
                 frameDocument.open();
+                console.log("iframe#1 opened");
                 frameDocument.write(document.querySelector('#templatle-for-iframe1').innerHTML);
                 frameDocument.close();
+                console.log("iframe#1 closed");
             }
             {
                 const frameDocument = document.querySelector('[name="frame2"]').contentDocument;

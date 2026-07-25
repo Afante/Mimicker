@@ -8,42 +8,20 @@
                 <input><input>
             </div>
             <input>
+            <div class="input-B">
+                <input type="checkbox">
+                <input type="checkbox" checked>
+                <br><br>
+                <input type="radio" name="radio1">
+                <input type="radio" name="radio1">
+            </div>
         </div>
-        <iframe></iframe>
-        <iframe name="frame2"></iframe>
-        <template id="templatle-for-iframe1">
-            <html>
-                <head>
-                    <meta charset="utf8">
-                </head>
-                <body>
-                    <button>Button1</button>
-                </body>
-            </html>
-        </template>
-        <div id="shadow-root1"></div>
-        <script>
-            {
-                const frameDocument = document.querySelector('iframe').contentDocument;
-                frameDocument.open();
-                frameDocument.write(document.querySelector('#templatle-for-iframe1').innerHTML);
-                frameDocument.close();
-            }
-            {
-                const frameDocument = document.querySelector('[name="frame2"]').contentDocument;
-                frameDocument.open();
-                frameDocument.write(document.querySelector('#templatle-for-iframe1').innerHTML);
-                frameDocument.close();
-            }
-            {
-                const domDiv = document.querySelector('#shadow-root1');
-                const shadow = domDiv.attachShadow({mode: 'open'});
-                shadow.innerHTML = `<iframe name="frame2"></iframe>`;
-                const frameDocument = shadow.querySelector('iframe').contentDocument;
-                frameDocument.open();
-                frameDocument.write(document.querySelector('#templatle-for-iframe1').innerHTML);
-                frameDocument.close();
-            }
-        </script>
+        <div>
+            <select>
+                <option value="val1">Op1</option>
+                <option>Op2</option>
+                <option value="val3">---</option>
+            </select>
+        </div>
     </body>
 </html>
