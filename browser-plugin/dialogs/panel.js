@@ -1,4 +1,5 @@
 import {translate, getMessage} from "../translations/command-translator.js";
+import {UI_TEXTS} from "./panel-ui-texts.js";
 
 let suppressAutoScrollCount = 0;
 let modalDialogYesCallback = null;
@@ -22,19 +23,19 @@ const prepareCommandMenuitems = (commandUnit, domCommandRow, dryRun = false) => 
 
     if (availableMenuitemCount) {
         if (!dryRun)
-            document.querySelector('.command-menuitem.modify-method').classList.add('modify-method-available');
+            document.querySelector('.command-menuitem.change-method').classList.add('change-method-available');
         ++availableMenuitemCount;
     }
     else if (!dryRun)
-        document.querySelector('.command-menuitem.modify-method').classList.remove('modify-method-available');
+        document.querySelector('.command-menuitem.change-method').classList.remove('change-method-available');
 
-    if (['prepareForPageLoad', 'confirmPageLoad'].includes(commandUnit.commandId)) {
+    if (['prepareForPageLoad', 'waitForPageLoad'].includes(commandUnit.commandId)) {
         if (!dryRun)
-            document.querySelector(`.command-menuitem.ignore-page-transition`).classList.add('ignore-page-transition-available');
+            document.querySelector(`.command-menuitem.remove-following-page-transition`).classList.add('remove-following-page-transition-available');
         ++availableMenuitemCount;
     }
     else if (!dryRun)
-        document.querySelector(`.command-menuitem.ignore-page-transition`).classList.remove('ignore-page-transition-available');
+        document.querySelector(`.command-menuitem.remove-following-page-transition`).classList.remove('remove-following-page-transition-available');
 
     if (domCommandRow.querySelector('.number-check').checked) {
         if (!dryRun)
@@ -479,14 +480,14 @@ document.querySelector('.command-menuitem.prefer-Text').addEventListener('click'
     });
 });
 
-document.querySelector('.ignore-page-transition').addEventListener('click', () => {
+document.querySelector('.remove-following-page-transition').addEventListener('click', () => {
     chrome.runtime.sendMessage({
         action: 'remove-following-pageloads',
         euIndexes: lastContextMenuOnCommandUnit.euIndexes
     });
 });
 
-document.querySelector('.command-menuitem.modify-method').addEventListener('click', () => {
+document.querySelector('.command-menuitem.change-method').addEventListener('click', () => {
     const pathMap = ((lastContextMenuOnCommandUnit.pathInfo ?? {}).pathMap ?? {});
     const argPath = lastContextMenuOnCommandUnit.args.path;
     const commandPreferMethod = argPath.match(/^([A-Za-z]+):/)[1];
@@ -495,7 +496,7 @@ document.querySelector('.command-menuitem.modify-method').addEventListener('clic
         document.querySelector(`#method-edit-select-${method}`).checked = method == commandPreferMethod;
     });
 
-    openDialog('.modify-method-frame');
+    openDialog('.change-method-frame');
 });
 
 document.querySelector('.command-menuitem.select-before').addEventListener('click', () => {
@@ -528,8 +529,8 @@ document.querySelector('.command-menuitem.select-after').addEventListener('click
     }
 });
 
-document.querySelector('.modify-method-frame .cancel-modified-method').addEventListener('click', closeDialog);
-document.querySelector('.modify-method-frame .save-modified-method').addEventListener('click', () => {
+document.querySelector('.change-method-frame .cancel-modified-method').addEventListener('click', closeDialog);
+document.querySelector('.change-method-frame .save-modified-method').addEventListener('click', () => {
     const pathMap = lastContextMenuOnCommandUnit.pathInfo.pathMap;
     let preferMethod = null;
     ['CSS', 'XPATH', 'Text'].forEach(method => {
@@ -560,5 +561,20 @@ document.querySelector('.modify-method-frame .save-modified-method').addEventLis
     });
     closeDialog();
 });
+
+// Update translations
+(() => {
+    const langcode = navigator.language.split('-')[0];
+    const translatables = document.querySelectorAll('[translation], [title]');
+    for (const node of translatables) {
+        for (const attrName of ['translation', 'title']) {
+            const orig_text = node.getAttribute(attrName);
+            const trans_text = (UI_TEXTS[orig_text]??{})[langcode];
+            if (trans_text) {
+                node.setAttribute(attrName, trans_text);
+            }
+        }
+    }
+})();
 
 updateCommandList();

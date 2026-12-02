@@ -1,5 +1,5 @@
 const commandLanguageMap = {};
-const defaultEscapeList = ['&'];
+const defaultEscapeList = ['&', '\r', '\n'];
 (() => {
     for (let c = 0;c < 32;++c) {
         defaultEscapeList.push(String.fromCharCode(c));
@@ -8,6 +8,26 @@ const defaultEscapeList = ['&'];
 
 import {escapeList, languageForms, localeMessages} from "./en-commands.js";
 commandLanguageMap["en"] = {escapeList: escapeList, languageForms: languageForms, messages: localeMessages};
+import {LANGUAGES} from "./languages.js";
+
+(() => {
+    const language_list = ["ja", "zh"];
+    for (const lang of language_list) {
+        commandLanguageMap[lang] = JSON.parse(JSON.stringify(commandLanguageMap["en"]));
+        for (const key in commandLanguageMap["en"].languageForms) {
+            const text = commandLanguageMap["en"].languageForms[key];
+            if ((LANGUAGES[text]??{})[lang]) {
+                commandLanguageMap[lang].languageForms[key] = LANGUAGES[text][lang];
+            }
+        }
+        for (const key in commandLanguageMap["en"].localeMessages) {
+            const text = commandLanguageMap["en"].localeMessages[key];
+            if ((LANGUAGES[text]??{})[lang]) {
+                commandLanguageMap[lang].localeMessages[key] = LANGUAGES[text][lang];
+            }
+        }
+    }
+})();
 
 const getLanguageSearchOrder = () => {
     const searchOrder = [navigator.language];
@@ -40,8 +60,9 @@ const translate = (cmdUnit) => {
     if (useLangConf === null)
         return `# Command not found: ${JSON.stringify(cmdUnit)}`;
     const template = useLangConf.languageForms[cmdUnit.commandId];
-    const commandText = template.replace(/%\(([a-zA-Z0-6_-]+)\)/g, (match, name) => {
-        return escapeCommandStr(cmdUnit.args[name], [...defaultEscapeList, ...useLangConf.escapeList]);
+    const commandText = template.replace(/<([a-zA-Z0-6_-]+)>/g, (match, name) => {
+        const content = escapeCommandStr(cmdUnit.args[name], [...defaultEscapeList, ...useLangConf.escapeList]);
+        return `<${content}>`;
     });
     return commandText;
 };

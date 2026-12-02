@@ -329,7 +329,7 @@ const commandMenuitemCode = {
     X: ".command-menuitem.prefer-XPATH",
     T: ".command-menuitem.prefer-Text",
     M: ".command-menuitem.modify-method",
-    I: ".command-menuitem.ignore-page-transition",
+    I: ".command-menuitem.remove-following-page-transition",
     B: ".command-menuitem.select-before",
     A: ".command-menuitem.select-after",
 };

@@ -16,7 +16,7 @@
     let includeInternalAttributes = false;
 
     const onSettingsChange = () => {
-        chrome.storage.local.get({
+        return chrome.storage.local.get({
             extensionEnabled: false,
             activeOnUrlPatterns: [],
             activeOnUrlPrefixes: []
@@ -62,8 +62,6 @@
     };
 
     const escapeFrameName = str => {
-        if (!str)
-            console.log(str);
         return str.replace(/[/\\:]/g, s => '\\x' + s.charCodeAt(0).toString(16).padStart(2, '0'));
     };
 
@@ -400,7 +398,7 @@
 
             lastEventUnit.eventData.type = '*assert-image-data';
             lastEventUnit.pathInfo = message.imageInfo.pathInfo;
-            lastEventUnit.dataURL = message.imageInfo.dataURL;
+            lastEventUnit.dataHash = message.imageInfo.dataHash;
             lastEventUnit.isBad = message.imageInfo.isBad;
             chrome.runtime.sendMessage({
                 action: 'add-event-unit', 
@@ -413,7 +411,7 @@
 
             lastEventUnit.eventData.type = '*assert-image-avail';
             lastEventUnit.pathInfo = message.imageInfo.pathInfo;
-            lastEventUnit.dataURL = message.imageInfo.dataURL;
+            lastEventUnit.dataHash = message.imageInfo.dataHash;
             lastEventUnit.isBad = message.imageInfo.isBad;
             chrome.runtime.sendMessage({
                 action: 'add-event-unit', 
@@ -426,7 +424,7 @@
 
             lastEventUnit.eventData.type = '*assert-image-unavail';
             lastEventUnit.pathInfo = message.imageInfo.pathInfo;
-            lastEventUnit.dataURL = message.imageInfo.dataURL;
+            lastEventUnit.dataHash = message.imageInfo.dataHash;
             lastEventUnit.isBad = message.imageInfo.isBad;
             chrome.runtime.sendMessage({
                 action: 'add-event-unit', 
@@ -485,6 +483,9 @@
 
         const pathParts = [];
         while (node) {
+            if (!('getRootNode' in node))
+                break;
+
             node = node.getRootNode();
             if ((node instanceof ShadowRoot) || node?.constructor?.name === 'ShadowRoot') {
                 node = node.host;
@@ -622,33 +623,90 @@
         return eu;
     };
 
-    const getDataOfImages = node => {
-        const images = [];
-        if (node.tagName == 'IMG')
-            images.push(node);
-        images.push(...node.querySelectorAll('IMG'));
-        const imageInfoList = [];
-        for (const anImg of images) {
-            const imageInfo = {
-                pathInfo: getTagPathInfo(anImg),
-                dataURL: undefined,
-                isBad: false
-            };
-            imageInfoList.push(imageInfo);
-            if (anImg.naturalWidth) {
-                const canvas = document.createElement('CANVAS');
-                canvas.width = anImg.naturalWidth;
-                canvas.height = anImg.naturalHeight;
-                const ctx = canvas.getContext('2d');
-                ctx.drawImage(anImg, 0, 0);
-                try {
-                    imageInfo.dataURL = canvas.toDataURL();
-                } catch (e) {}
-            }
-            else
-                imageInfo.isBad = true;
+    const imageInfoCache = new WeakMap();
+
+    const accelerateImageInfo = e => {
+        const anImg = e.target;
+        if (anImg.tagName != 'IMG')
+            return;
+
+        if (anImg.naturalWidth) {
+            if (imageInfoCache.has(anImg))
+                return;
+
+            const canvas = document.createElement('CANVAS');
+            canvas.width = anImg.naturalWidth;
+            canvas.height = anImg.naturalHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(anImg, 0, 0);
+            try {
+                const imgdata = ctx.getImageData(0,0,canvas.width,canvas.height);
+                crypto.subtle.digest('SHA-512', imgdata.data).then(hashBuffer => {
+                    const prehash = imgdata.width + ',' 
+                        + imgdata.height + ',' 
+                        + Array
+                            .from(new Uint8Array(hashBuffer))
+                            .map(b => b.toString(16).padStart(2, '0'))
+                            .join('');
+                    const encoder = new TextEncoder();
+                    crypto.subtle.digest('SHA-256', encoder.encode(prehash))
+                });
+            } catch (e) {}
+            imageInfoCache.set(anImg, true);
         }
-        return imageInfoList;
+    };
+
+    const getDataOfImages = node => {
+        return new Promise((resolve) => {
+            const images = [];
+            if (node.tagName == 'IMG')
+                images.push(node);
+            images.push(...node.querySelectorAll('IMG'));
+            const imageInfoList = [];
+            const imagePromises = [];
+            for (const anImg of images) {
+                const imageInfo = {
+                    pathInfo: getTagPathInfo(anImg),
+                    dataURL: undefined,
+                    dataHash: undefined,
+                    isBad: false
+                };
+                imageInfoList.push(imageInfo);
+                if (anImg.naturalWidth) {
+                    const canvas = document.createElement('CANVAS');
+                    canvas.width = anImg.naturalWidth;
+                    canvas.height = anImg.naturalHeight;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(anImg, 0, 0);
+                    imagePromises.push(new Promise(imgResolve => {
+                        try {
+                            const imgdata = ctx.getImageData(0,0,canvas.width,canvas.height);
+                            crypto.subtle.digest('SHA-512', imgdata.data).then(hashBuffer => {
+                                const prehash = imgdata.width + ',' 
+                                    + imgdata.height + ',' 
+                                    + Array
+                                        .from(new Uint8Array(hashBuffer))
+                                        .map(b => b.toString(16).padStart(2, '0'))
+                                        .join('');
+                                const encoder = new TextEncoder();
+                                crypto.subtle.digest('SHA-256', encoder.encode(prehash))
+                                .then(hashbuf => {
+                                    const hasharr = Array.from(new Uint8Array(hashbuf));
+                                    const hex = hasharr.map(b => b.toString(16).padStart(2, '0')).join('');
+                                    imageInfo.dataHash = 'v1:' + hex;
+                                    imgResolve();
+                                });
+                            });
+                        } catch (e) {
+                            imgResolve();
+                        }
+                    }));
+                }
+                else
+                    imageInfo.isBad = true;
+            }
+            Promise.all(imagePromises).then(() => resolve(imageInfoList));
+        });
     };
 
     let lastEventUnit = null;
@@ -692,8 +750,19 @@
             return;
         }
 
+        if (e.type == 'mouseover') {
+            accelerateImageInfo(e);
+            return;
+        }
+
+        let skipAddEventUnit = false;
         let updateContextMenuOnly = false;
         if (e.type == 'mousedown') {
+
+            // Some important events like "change" happens after "mousedown".
+            // If "mousedown" is added, it will break a continguous sequence of events,
+            // like input events, into separate event sequences, thus causing noise.
+            skipAddEventUnit = true;
             if (e.button == 0) {
                 lastStartSize = {
                     width: e.target.clientWidth,
@@ -736,7 +805,7 @@
         }
 
         if (updateContextMenuOnly) {
-            const imageInfoList = getDataOfImages(e.target);
+            const imageDataPromise = getDataOfImages(e.target);
             const attrList = [];
             for (const attr of e.target.attributes) {
                 if (!includeInternalAttributes && attr.name.at(-1) == '_')
@@ -746,15 +815,18 @@
                     value: attr.value
                 });
             }
-            chrome.runtime.sendMessage({
-                action: 'update-contextmenu',
-                state: {
-                    enabled: mimickerEnabled,
-                    innerTextAvail: !!e.target.innerText,
-                    tagName: e.target.tagName,
-                    imageInfoList: imageInfoList,
-                    attrList: attrList
-                }
+
+            imageDataPromise.then(imageInfoList => {
+                chrome.runtime.sendMessage({
+                    action: 'update-contextmenu',
+                    state: {
+                        enabled: mimickerEnabled,
+                        innerTextAvail: !!e.target.innerText,
+                        tagName: e.target.tagName,
+                        imageInfoList: imageInfoList,
+                        attrList: attrList
+                    }
+                });
             });
             return;
         }
@@ -788,10 +860,13 @@
 
         if (!thisEventUnit.pathInfo.preferMethod && lastEventUnit)
             thisEventUnit.pathInfo = lastEventUnit.pathInfo;
-        chrome.runtime.sendMessage({
-            action: 'add-event-unit', 
-            eventUnit: thisEventUnit
-        });
+
+        if (!skipAddEventUnit) {
+            chrome.runtime.sendMessage({
+                action: 'add-event-unit', 
+                eventUnit: thisEventUnit
+            });
+        }
         lastEventUnit = thisEventUnit;
     };
 
@@ -804,7 +879,7 @@
 
         node.___mimicker_action_monitor_installed = true;
 
-        for (let eventName of ['click', 'keydown', 'keyup', 'mousedown', 'mouseup', 'change', 'contextmenu']) {
+        for (let eventName of ['click', 'keydown', 'keyup', 'mousedown', 'mouseup', 'change', 'mouseover', 'contextmenu']) {
             node.addEventListener(eventName, onEvent);
         }
     };
@@ -846,8 +921,10 @@
         }
     };
 
-    if (mimickerEnabled) {
-        setTimeout(() => {
+
+    checkEnableMonitoring(document);
+    onSettingsChange().then(() => {
+        if (mimickerEnabled) {
             report_frame_cross_origin_error = false;
             chrome.runtime.sendMessage({
                 action: 'add-event-unit', 
@@ -856,9 +933,6 @@
                 })
             });
             report_frame_cross_origin_error = true;
-        }, 1);
-    }
-
-    checkEnableMonitoring(document);
-    onSettingsChange();
+        }
+    });
 })();

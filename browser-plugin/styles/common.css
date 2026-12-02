@@ -2,6 +2,14 @@
     box-sizing: border-box;
 }
 
+body {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+}
+
 .error {
     color: red;
 }
@@ -418,11 +426,11 @@
     display: none;
 }
 
-.command-menuitem.ignore-page-transition:not(.ignore-page-transition-available) {
+.command-menuitem.remove-following-page-transition:not(.remove-following-page-transition-available) {
     display: none;
 }
 
-.command-menuitem.modify-method:not(.modify-method-available) {
+.command-menuitem.change-method:not(.change-method-available) {
     display: none;
 }
 
@@ -450,7 +458,7 @@
     row-gap: 1.0em;
 }
 
-.modify-method-frame {
+.change-method-frame {
     margin-bottom: 3em;
     width: 80%;
 }

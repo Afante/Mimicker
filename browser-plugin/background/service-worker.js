@@ -41,13 +41,10 @@ const eventUnitList = [];
 const notifyPanelWindow = (message) => {
     return new Promise((resolve, reject) => {
         if (panelWindow) {
-            const panelUrl = panelWindow.tabs[0].url || panelWindow.tabs[0].pendingUrl;
-            // Query by URL for facilitating automated testing.
-            chrome.tabs.query({url: panelUrl}).then(tabs => {
-                tabs.forEach(tab => chrome.tabs.sendMessage(tab.id, message).then(res => {
-                    resolve(res);
-                }).catch(e => reject(e)));
-            });
+            const tabId = panelWindow.tabs[0].id;
+            chrome.tabs.sendMessage(tabId, message).then(res => {
+                resolve(res);
+            }).catch(e => reject(e))
         }
         else {
             reject();
@@ -169,7 +166,7 @@ const updateCommandsCompilation = () => {
             if (unit.windowName != '')
                 commandUnits.push(new CommandUnit(`toTab`, {name: unit.windowName}, euIndexes, {isDependent: true}));
             else
-                commandUnits.push(new CommandUnit(`toFrontTab`, {}, euIndexes, {isDependent: true}));
+                commandUnits.push(new CommandUnit(`toLastTab`, {}, euIndexes, {isDependent: true}));
             lastWindowTabId = unit.windowTabId;
             lastFramePath = '/';
         }
@@ -182,8 +179,8 @@ const updateCommandsCompilation = () => {
         return euIndexes;
     };
     const endAddCommandUnit = euIndexes => {};
-    const discardableTrailerCommandIds = ['toTab', 'toFrontTab', 'toFrame'];
-    const nonPageChangingCommandIds = [...discardableTrailerCommandIds, 'confirmPageLoad'];
+    const discardableTrailerCommandIds = ['toTab', 'toLastTab', 'toFrame'];
+    const nonPageChangingCommandIds = [...discardableTrailerCommandIds, 'waitForPageLoad'];
     for (;euIndex < eventUnitList.length;++euIndex) {
         const unit = eventUnitList[euIndex];
         const prevUnit = euIndex > 0 ? eventUnitList[euIndex - 1] : null;
@@ -199,7 +196,7 @@ const updateCommandsCompilation = () => {
                 prevCommandUnit.addEuIndexes(...collectingPendingEuIndexes());
                 commandUnits.push(new CommandUnit(`prepareForPageLoad`, {}, prevCommandUnit.euIndexes, {isDependent: true}));
                 commandUnits.push(prevCommandUnit);
-                commandUnits.push(new CommandUnit(`confirmPageLoad`, {}, prevCommandUnit.euIndexes, {isDependent: true}));
+                commandUnits.push(new CommandUnit(`waitForPageLoad`, {}, prevCommandUnit.euIndexes, {isDependent: true}));
             }
         }
 
@@ -358,7 +355,7 @@ const updateCommandsCompilation = () => {
                 const euIndexes = beginAddCommandUnit();
                 commandUnits.push(new CommandUnit(
                     'assertImageData',
-                    {dataURL: unit.dataURL, path: `${method}:${path}`}, 
+                    {dataHash: unit.dataHash, path: `${method}:${path}`}, 
                     euIndexes,
                     {pathInfo: unit.pathInfo}
                 ));
@@ -672,11 +669,11 @@ const rebuildContextMenu = (state = {enabled: true}) => {
                             contexts: menuContexts
                         });
                     }
-                    if (info.dataURL) {
+                    if (info.dataHash) {
                         chrome.contextMenus.create({
                             id: `assert-image-data#${ii}`,
                             parentId: 'image-submenu',
-                            title: `Assert Data of Image ${ii + 1}`,
+                            title: `Assert Data Hash of Image ${ii + 1} (Browser dependent)`,
                             contexts: menuContexts
                         });
                     }
