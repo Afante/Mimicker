@@ -1,0 +1,16 @@
+#!/bin/sh
+# Put this file as .git/hooks/pre-commit, and make it executable.
+
+if [ `git status -s | wc -l` -gt 0 ] ; then
+
+	node tool/make_legal_texts.js
+
+	if [ `git status -s -- LICENSE | wc -l` -eq 1 ] ; then
+		git add LICENSE
+	fi
+
+	if [ `git status -s -- NOTICE | wc -l` -eq 1 ] ; then
+		git add NOTICE
+	fi
+
+fi

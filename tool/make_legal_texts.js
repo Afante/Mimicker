@@ -1,3 +1,5 @@
+// This function is to be called from pre-commit as a git hook.
+
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -31,11 +33,18 @@ const make_file = async filename => {
         .replace(/#CHANGE-DATE#/g, changeDate)
         .replace(/#VERSION#/g, manifest.version);
 
-    await writeFile(
+    const old_replaced = await readFile(
         path.join(__dirname, '..', filename),
-        replaced,
         'utf8'
-    )
+    );
+
+    if (old_replaced != replaced) {
+        await writeFile(
+            path.join(__dirname, '..', filename),
+            replaced,
+            'utf8'
+        )
+    }
 };
 
 await make_file('LICENSE');
