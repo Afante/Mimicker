@@ -1,0 +1,1 @@
+This extension processes and stores user activity data locally on the user's device. No user activity data is transmitted to the developer or any third-party server.
