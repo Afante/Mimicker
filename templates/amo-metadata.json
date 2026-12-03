@@ -1,0 +1,18 @@
+{
+    "summary": {
+        "en-US": "This extension is intended to free web testers from programming test codes.  When enabled, this extension records user operations into text commands in natural languages."
+    },
+    "categories": {
+        "firefox": ["web-development"]
+    },
+    "version": {
+        "custom_license": {
+            "name": {
+                "en-US": "Business Source License 1.1"
+            },
+            "text": {
+                "en-US": "#LICENSE#"
+            }
+        }
+    }
+}
