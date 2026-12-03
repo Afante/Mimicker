@@ -31,11 +31,11 @@ const prepareCommandMenuitems = (commandUnit, domCommandRow, dryRun = false) => 
 
     if (['prepareForPageLoad', 'waitForPageLoad'].includes(commandUnit.commandId)) {
         if (!dryRun)
-            document.querySelector(`.command-menuitem.remove-following-page-transition`).classList.add('remove-following-page-transition-available');
+            document.querySelector(`.command-menuitem.remove-page-transition`).classList.add('remove-page-transition-available');
         ++availableMenuitemCount;
     }
     else if (!dryRun)
-        document.querySelector(`.command-menuitem.remove-following-page-transition`).classList.remove('remove-following-page-transition-available');
+        document.querySelector(`.command-menuitem.remove-page-transition`).classList.remove('remove-page-transition-available');
 
     if (domCommandRow.querySelector('.number-check').checked) {
         if (!dryRun)
@@ -480,9 +480,9 @@ document.querySelector('.command-menuitem.prefer-Text').addEventListener('click'
     });
 });
 
-document.querySelector('.remove-following-page-transition').addEventListener('click', () => {
+document.querySelector('.remove-page-transition').addEventListener('click', () => {
     chrome.runtime.sendMessage({
-        action: 'remove-following-pageloads',
+        action: 'remove-pageloads',
         euIndexes: lastContextMenuOnCommandUnit.euIndexes
     });
 });

@@ -516,7 +516,7 @@ const messageHandlerMap = {
         updateCommandsCompilation();
         notifyPanelWindow({action: 'notify-command-update'}).catch(() => {});
     },
-    'remove-following-pageloads': (message, sender, sendResponse) => {
+    'remove-pageloads': (message, sender, sendResponse) => {
         const centerEuIndexes = message.euIndexes;
         const minEuIndex = Math.min(...centerEuIndexes);
         const maxEuIndex = Math.max(...centerEuIndexes);

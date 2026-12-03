@@ -83,9 +83,9 @@ const UI_TEXTS = {
 		"ja": "テキストで",
 		"zh": "用文本"
 	},
-	"Remove Following Page Transitions": {
-		"ja": "後ろの画面遷移を削除",
-		"zh": "删除后面的页面切换"
+	"Remove Page Transition": {
+		"ja": "画面遷移を削除",
+		"zh": "删除页面切换"
 	},
 	"Change Methods": {
 		"ja": "方法を変更",

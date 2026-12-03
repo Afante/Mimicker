@@ -426,7 +426,7 @@ body {
     display: none;
 }
 
-.command-menuitem.remove-following-page-transition:not(.remove-following-page-transition-available) {
+.command-menuitem.remove-page-transition:not(.remove-page-transition-available) {
     display: none;
 }
 
