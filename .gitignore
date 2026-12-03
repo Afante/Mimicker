@@ -1,3 +1,4 @@
 browser-plugin-tests/browser-profiles/chrome
 browser-plugin-tests/node_modules
 web-ext-artifacts
+browser-plugin/.amo-upload-uuid
