@@ -323,16 +323,6 @@ const updateCommandsCompilation = () => {
                 break;
             }
             case '*assert-text-display': {
-                const euIndexes = beginAddCommandUnit();
-                commandUnits.push(new CommandUnit(
-                    `assertTextDisplay`,
-                    {text: unit.innerText}, 
-                    euIndexes
-                ));
-                endAddCommandUnit(euIndexes);
-                break;
-            }
-            case '*assert-text-display-of-tag': {
                 const [method, path] = selectPath(unit.pathInfo, unit.preferMethod);
                 if (!method)
                     break;
@@ -340,6 +330,21 @@ const updateCommandsCompilation = () => {
                 const euIndexes = beginAddCommandUnit();
                 commandUnits.push(new CommandUnit(
                     `assertTextDisplay`,
+                    {text: unit.innerText, path: `${method}:${path}`}, 
+                    euIndexes,
+                    {pathInfo: unit.pathInfo}
+                ));
+                endAddCommandUnit(euIndexes);
+                break;
+            }
+            case '*assert-text-of-tag': {
+                const [method, path] = selectPath(unit.pathInfo, unit.preferMethod);
+                if (!method)
+                    break;
+
+                const euIndexes = beginAddCommandUnit();
+                commandUnits.push(new CommandUnit(
+                    `assertTagHasText`,
                     {text: unit.innerText, path: `${method}:${path}`}, 
                     euIndexes,
                     {pathInfo: unit.pathInfo}
@@ -636,9 +641,9 @@ const rebuildContextMenu = (state = {enabled: true}) => {
                 });
 
                 chrome.contextMenus.create({
-                    id: 'assert-text-display-of-tag',
+                    id: 'assert-text-of-tag',
                     parentId: 'menu-root',
-                    title: 'Assert Text Display of Tag',
+                    title: 'Assert Text of Tag',
                     contexts: menuContexts
                 });
             }
@@ -706,9 +711,9 @@ const menuItemIdToHandler = {
             action: 'assert-text-display'
         }, lastContextMenuState.from);
     },
-    'assert-text-display-of-tag': (info, tab) => {
+    'assert-text-of-tag': (info, tab) => {
         chrome.tabs.sendMessage(tab.id, {
-            action: 'assert-text-display-of-tag'
+            action: 'assert-text-of-tag'
         }, lastContextMenuState.from);
     },
     'assert-image-data': (info, tab) => {

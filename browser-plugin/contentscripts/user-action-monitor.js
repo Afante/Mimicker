@@ -368,11 +368,11 @@
                 eventUnit: lastEventUnit
             });
         },
-        'assert-text-display-of-tag': (message, sender, sendResponse) => {
+        'assert-text-of-tag': (message, sender, sendResponse) => {
             if (!mimickerEnabled)
                 return;
 
-            lastEventUnit.eventData.type = '*assert-text-display-of-tag';
+            lastEventUnit.eventData.type = '*assert-text-of-tag';
             if (lastEventUnit.pathInfo.preferMethod == 'Text') {
                 let minLength = -1;
                 for (const method in lastEventUnit.pathInfo.pathMap) {
