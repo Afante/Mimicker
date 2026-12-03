@@ -31,8 +31,6 @@
         }
     ],
     "permissions": [
-        "scripting", 
-        "activeTab",
         "contextMenus",
         "alarms",
         "clipboardWrite",
